@@ -127,6 +127,7 @@ section[id]{scroll-margin-top:76px}
 .head-phone small{font-size:12px;color:var(--muted)}
 .icon-btn{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;background:var(--accent-soft);color:var(--accent-d);text-decoration:none;flex:none}
 @media (min-width:640px){.head-phone{display:block}.icon-btn.phone-only{display:none}}
+@media (max-width:899px){.header .head-phone,.header .icon-btn,.header .btn{display:none}}
 @media (min-width:1040px){.nav{display:flex}}
 
 /* Hero */
@@ -372,6 +373,8 @@ section[id]{scroll-margin-top:76px}
   padding:10px 14px calc(10px + env(safe-area-inset-bottom));background:rgba(255,255,255,.96);
   backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-top:1px solid var(--line);box-shadow:0 -8px 24px rgba(17,33,31,.08)}
 .mbar .btn{min-height:50px;padding:0 12px}
+.mbar{transform:translateY(110%);transition:transform .25s ease}
+.mbar.show{transform:none}
 @media (min-width:900px){.mbar{display:none}}
 
 @media (prefers-reduced-motion:reduce){
@@ -964,7 +967,7 @@ section[id]{scroll-margin-top:76px}
 </footer>
 
 <!-- Нижняя панель на мобильных -->
-<div class="mbar">
+<div class="mbar" aria-hidden="true">
   <a class="btn btn-ghost" href="tel:+79675342700"><svg class="i"><use href="#i-phone"/></svg>Позвонить</a>
   <a class="btn btn-primary" href="#booking">Записаться</a>
 </div>
@@ -976,6 +979,28 @@ section[id]{scroll-margin-top:76px}
   var onScroll = function () { header.classList.toggle('scrolled', window.scrollY > 8); };
   window.addEventListener('scroll', onScroll, { passive: true });
   onScroll();
+
+  // Нижняя панель на мобилке: появляется, когда кнопки первого экрана ушли за экран,
+  // и прячется у формы записи и в подвале, чтобы кнопки не дублировались
+  var mbar = document.querySelector('.mbar');
+  var heroActions = document.querySelector('.hero-actions');
+  var zones = [document.getElementById('booking'), document.querySelector('.footer')];
+  var heroVisible = true, zoneVisible = {};
+  function updateBar() {
+    var anyZone = Object.keys(zoneVisible).some(function (k) { return zoneVisible[k]; });
+    var show = !heroVisible && !anyZone;
+    mbar.classList.toggle('show', show);
+    mbar.setAttribute('aria-hidden', show ? 'false' : 'true');
+  }
+  if ('IntersectionObserver' in window && mbar && heroActions) {
+    new IntersectionObserver(function (es) { heroVisible = es[0].isIntersecting; updateBar(); }).observe(heroActions);
+    zones.forEach(function (z, i) {
+      if (!z) return;
+      new IntersectionObserver(function (es) { zoneVisible[i] = es[0].isIntersecting; updateBar(); }, { rootMargin: '0px 0px -30% 0px' }).observe(z);
+    });
+  } else if (mbar) {
+    mbar.classList.add('show');
+  }
 
   // Год в подвале
   document.getElementById('year').textContent = new Date().getFullYear();
